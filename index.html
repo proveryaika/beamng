@@ -15,7 +15,7 @@
   <header class="topbar">
     <div class="brand"><span class="brand-mark">R</span><div>ROADLAB<small>DRIVING SIMULATOR <i>ALPHA</i></small></div></div>
     <div class="top-center"><span class="live-dot"></span> FREE DRIVE <b>·</b> INDUSTRIAL TEST AREA</div>
-    <div class="sim-selectors"><label>VEHICLE<select id="vehicle-select"><option value="coupe">R-90 COUPE</option><option value="rally">RALLY X</option><option value="pickup">TRAIL PICKUP</option><option value="van">CARGO VAN</option></select></label><label>WEATHER<select id="weather-select"><option value="clear">CLEAR</option><option value="cloudy">CLOUDY</option><option value="rain">RAIN</option><option value="fog">FOG</option><option value="night">NIGHT</option></select></label></div>
+    <div class="sim-selectors"><label>MAP<select id="map-select"><option value="industrial">INDUSTRIAL</option><option value="rally">RALLY PARK</option><option value="airfield">AIRFIELD</option></select></label><label>WEATHER<select id="weather-select"><option value="clear">CLEAR</option><option value="cloudy">CLOUDY</option><option value="rain">RAIN</option><option value="fog">FOG</option><option value="night">NIGHT</option></select></label><button class="garage-open" id="garage-open">GARAGE</button></div>
     <div class="top-actions">
       <button class="icon-btn" id="camera" aria-label="Change camera" title="Camera">◉</button>
       <button class="icon-btn" id="pause" aria-label="Pause game" title="Pause">Ⅱ</button>
@@ -30,6 +30,18 @@
     <div class="condition-track"><i id="condition"></i></div>
   </section>
   <div class="center-reticle"><span></span></div>
+  <section class="garage-screen" id="garage-screen" hidden>
+    <div class="garage-panel">
+      <div class="garage-heading"><div><span class="garage-kicker">ROADLAB MOTOR POOL</span><h2>VEHICLE GARAGE</h2><p>Choose your ride. Each vehicle has its own handling setup.</p></div><button id="garage-close" aria-label="Close garage">✕</button></div>
+      <div class="garage-grid">
+        <button class="vehicle-card selected" data-vehicle="coupe"><span class="vehicle-art coupe-art">R90</span><b>R-90 COUPE</b><small>SPORT · BALANCED</small><span class="vehicle-spec">TOP SPEED <strong>173 KM/H</strong></span></button>
+        <button class="vehicle-card" data-vehicle="rally"><span class="vehicle-art rally-art">RX</span><b>RALLY X</b><small>RALLY · AGILE</small><span class="vehicle-spec">TOP SPEED <strong>191 KM/H</strong></span></button>
+        <button class="vehicle-card" data-vehicle="pickup"><span class="vehicle-art pickup-art">4×4</span><b>TRAIL PICKUP</b><small>UTILITY · HEAVY</small><span class="vehicle-spec">TOP SPEED <strong>144 KM/H</strong></span></button>
+        <button class="vehicle-card" data-vehicle="van"><span class="vehicle-art van-art">VAN</span><b>CARGO VAN</b><small>COMMERCIAL · STABLE</small><span class="vehicle-spec">TOP SPEED <strong>130 KM/H</strong></span></button>
+      </div>
+      <div class="garage-footer"><span id="garage-description">A balanced rear-drive coupe for everyday testing.</span><button id="garage-drive">DRIVE THIS VEHICLE</button></div>
+    </div>
+  </section>
   <div class="toast" id="toast">VEHICLE READY</div>
   <div class="controls" id="controls" aria-label="Touch driving controls">
     <div class="steering">
