@@ -1,7 +1,7 @@
 (() => {
 "use strict";
 const canvas=document.getElementById("view"), gl=canvas.getContext("webgl",{antialias:true,alpha:false});
-const speedEl=document.getElementById("speed"),damageEl=document.getElementById("damage"),messageEl=document.getElementById("message");
+const speedEl=document.getElementById("speed"),damageEl=document.getElementById("damage"),messageEl=document.getElementById("toast");
 const speedBar=document.getElementById("speedbar"),conditionBar=document.getElementById("condition"),gearEl=document.getElementById("gear"),rpmEl=document.getElementById("rpm"),toastEl=document.getElementById("toast"),pauseScreen=document.getElementById("pause-screen");
 if(!gl){messageEl.textContent="WEBGL IS NOT AVAILABLE IN THIS BROWSER";return;}
 const vertex=`attribute vec3 aPosition; attribute vec3 aNormal; uniform mat4 uMVP; uniform mat4 uModel; varying vec3 vNormal; varying vec3 vWorld; void main(){vec4 w=uModel*vec4(aPosition,1.0);vWorld=w.xyz;vNormal=mat3(uModel)*aNormal;gl_Position=uMVP*vec4(aPosition,1.0);}`;
@@ -15,6 +15,13 @@ function face(out,n,a,b,c,d){for(const p of [a,b,c,a,c,d])out.push(...p,...n);}
 function cube(){let o=[];face(o,[0,0,1],[-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]);face(o,[0,0,-1],[.5,-.5,-.5],[-.5,-.5,-.5],[-.5,.5,-.5],[.5,.5,-.5]);face(o,[1,0,0],[.5,-.5,.5],[.5,-.5,-.5],[.5,.5,-.5],[.5,.5,.5]);face(o,[-1,0,0],[-.5,-.5,-.5],[-.5,-.5,.5],[-.5,.5,.5],[-.5,.5,-.5]);face(o,[0,1,0],[-.5,.5,.5],[.5,.5,.5],[.5,.5,-.5],[-.5,.5,-.5]);face(o,[0,-1,0],[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5]);return mesh(o);}
 function cylinder(segments=16){let o=[];for(let i=0;i<segments;i++){let a=i/segments*Math.PI*2,b=(i+1)/segments*Math.PI*2,p=[Math.cos(a),Math.sin(a)],q=[Math.cos(b),Math.sin(b)];let v0=[p[0],p[1],-.5],v1=[q[0],q[1],-.5],v2=[q[0],q[1],.5],v3=[p[0],p[1],.5];let n=[(p[0]+q[0])/2,(p[1]+q[1])/2,0];face(o,n,v0,v1,v2,v3);o.push(0,0,-.5,0,0,-1,p[0],p[1],-.5,0,0,-1,q[0],q[1],-.5,0,0,-1);o.push(0,0,.5,0,0,1,q[0],q[1],.5,0,0,1,p[0],p[1],.5,0,0,1);}return mesh(o);}
 const box=cube(),wheelMesh=cylinder();
+const vehicles={
+ coupe:{name:"R-90 COUPE",mass:1,accel:21,max:48,steer:1.55,width:1.85,height:.62,length:4,color:[.12,.42,.78]},
+ rally:{name:"RALLY X",mass:.88,accel:25,max:53,steer:1.82,width:1.92,height:.68,length:4.15,color:[.86,.34,.12]},
+ pickup:{name:"TRAIL PICKUP",mass:1.22,accel:17,max:40,steer:1.35,width:2.02,height:.76,length:4.8,color:[.20,.58,.38]},
+ van:{name:"CARGO VAN",mass:1.3,accel:15,max:36,steer:1.25,width:2.0,height:.88,length:4.7,color:[.72,.72,.68]}
+};
+let vehicle=vehicles.coupe,weather="clear";
 function identity(){return [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];}
 function mul(a,b){let o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
 function model(x,y,z,sx,sy,sz,yaw=0){let c=Math.cos(yaw),s=Math.sin(yaw);return [c*sx,0,-s*sx,0,0,sy,0,0,s*sz,0,c*sz,0,x,y,z,1];}
@@ -24,6 +31,9 @@ const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),scale=(a,s
 function draw(m,modelM,color,viewProj){gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.enableVertexAttribArray(loc.pos);gl.vertexAttribPointer(loc.pos,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(loc.normal);gl.vertexAttribPointer(loc.normal,3,gl.FLOAT,false,24,12);gl.uniformMatrix4fv(loc.model,false,new Float32Array(modelM));gl.uniformMatrix4fv(loc.mvp,false,new Float32Array(mul(viewProj,modelM)));gl.uniform3fv(loc.color,color);gl.drawArrays(gl.TRIANGLES,0,m.count);}
 const car={x:0,z:0,yaw:0,vx:0,vz:0,vy:0,spin:0,damage:0};
 let paused=false,cameraMode=0,impactCooldown=0,toastTimer=0;
+const vehicleSelect=document.getElementById("vehicle-select"),weatherSelect=document.getElementById("weather-select");
+vehicleSelect.addEventListener("change",()=>{vehicle=vehicles[vehicleSelect.value]||vehicles.coupe;reset();showToast(vehicle.name+" SELECTED");});
+weatherSelect.addEventListener("change",()=>{weather=weatherSelect.value;showToast(weather.toUpperCase()+" WEATHER");});
 function showToast(text){toastEl.textContent=text;toastEl.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove("show"),1500);}
 const obstacles=[{x:4,z:-17,s:[1.5,1.3,1.5]},{x:-4.5,z:-25,s:[2,.9,1]},{x:7,z:-36,s:[2,1.4,2]},{x:-8,z:-48,s:[3,.7,1.5]}];
 const keys={gas:false,brake:false,left:false,right:false,handbrake:false};let last=0,cam=[0,5,9];
@@ -41,13 +51,13 @@ function update(dt){
  impactCooldown=Math.max(0,impactCooldown-dt);
  let forward=[-Math.sin(car.yaw),-Math.cos(car.yaw)],right=[Math.cos(car.yaw),-Math.sin(car.yaw)];
  let speed=car.vx*forward[0]+car.vz*forward[1];
- if(keys.gas)speed+=21*dt;
+ if(keys.gas)speed+=vehicle.accel/vehicle.mass*dt;
  if(keys.brake)speed-=34*dt;
  speed*=Math.pow(keys.brake?0.976:(keys.handbrake?0.986:0.994),dt*60);
- speed=Math.max(-12,Math.min(48,speed));
+ speed=Math.max(-12,Math.min(vehicle.max,speed));
  let steer=(keys.left?1:0)-(keys.right?1:0);car.steer=steer;
  let authority=Math.min(1,Math.abs(speed)/2.2);
- car.yaw+=steer*(keys.handbrake?2.0:1.55)*dt*authority*Math.sign(speed||1);
+ car.yaw+=steer*(keys.handbrake?2.0:vehicle.steer)*dt*authority*Math.sign(speed||1);
  let side=car.vx*right[0]+car.vz*right[1];
  side*=Math.pow(keys.handbrake?0.94:0.78,dt*60);
  car.vx=forward[0]*speed+right[0]*side;car.vz=forward[1]*speed+right[1]*side;
@@ -72,23 +82,27 @@ function update(dt){
  gearEl.textContent=gear;rpmEl.textContent=String(Math.round(850+Math.min(6200,Math.abs(speed)*125+(keys.gas?800:0))));
 }
 function render(){const w=canvas.clientWidth,h=canvas.clientHeight;const dpr=Math.min(window.devicePixelRatio||1,1.65);if(canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr)){canvas.width=Math.floor(w*dpr);canvas.height=Math.floor(h*dpr);gl.viewport(0,0,canvas.width,canvas.height);}gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const sky={clear:[.55,.70,.78],cloudy:[.39,.47,.52],rain:[.22,.30,.35],fog:[.62,.67,.67],night:[.025,.045,.085]}[weather];gl.clearColor(...sky,1);
  const f=[-Math.sin(car.yaw),0,-Math.cos(car.yaw)],target=[car.x,0.6,car.z];let eye=cameraMode===1?[car.x+f[0]*.15,1.65,car.z+f[2]*.15]:cameraMode===2?[car.x-f[0]*15,8.0,car.z-f[2]*15]:[car.x-f[0]*9,5.1,car.z-f[2]*9];if(cameraMode===1)target[1]=1.45;cam=add(scale(cam,.84),scale(eye,.16));const vp=mul(perspective(1.02,canvas.width/canvas.height,.1,240),lookAt(cam,target,[0,1,0]));
- draw(box,model(0,-.6,-55,90,1,180),[.22,.31,.23],vp);
+ draw(box,model(0,-.6,-55,90,1,180),weather==="rain"?[.15,.20,.20]:[.22,.31,.23],vp);
  // road lane, long perspective strips
- draw(box,model(0,-.085,-45,10,.06,110),[.19,.21,.21],vp);
+ draw(box,model(0,-.085,-45,10,.06,110),weather==="rain"?[.12,.15,.17]:[.19,.21,.21],vp);
  for(let z=-100;z<20;z+=8){draw(box,model(-3.2,-.045,z,.10,.025,3.8),[.88,.82,.62],vp);draw(box,model(3.2,-.045,z,.10,.025,3.8),[.88,.82,.62],vp);}
  for(let x=-28;x<=28;x+=4)draw(box,model(x,-.08,-45,.035,.02,110),[.35,.39,.31],vp);
  for(const o of obstacles)draw(box,model(o.x,o.s[1]/2,o.z,...o.s),[.72,.24,.12],vp);
+ // Procedural rain streaks and fog layers; no downloaded textures or assets.
+ if(weather==="rain"){for(let i=0;i<34;i++){let x=car.x+Math.sin(i*17.13+car.z*.03)*17,z=car.z-5-(i*7%58);draw(box,model(x,5+(i%5),z,.018,.55,.018),[.48,.61,.68],vp);}}
+ if(weather==="fog"){for(let i=0;i<3;i++)draw(box,model(car.x,1+i*1.1,car.z-24-i*15,38,5,1),[.56,.63,.63],vp);}
  // distant simple trees / scenery
  for(let z=-20;z>-110;z-=18)for(let side of [-1,1]){let x=side*(13+(Math.abs(z)%4));draw(box,model(x,1.2,z,.7,2.4,.7),[.30,.22,.14],vp);draw(box,model(x,3.2,z,2.8,3.4,2.8),[.16,.35,.20],vp);}
- let damageScale=car.damage/100;let body=model(car.x,.72,car.z,1.85*(1-damageScale*.12),.62*(1-damageScale*.08),4*(1-damageScale*.1),car.yaw);draw(box,body,[.12+damageScale*.25,.42-damageScale*.2,.78-damageScale*.45],vp);
- draw(box,mul(body,model(0,.66,-.18,1.48,.63,1.72)),[.07,.13,.17],vp);
+ let damageScale=car.damage/100;let body=model(car.x,vehicle.height+.10,car.z,vehicle.width*(1-damageScale*.12),vehicle.height*(1-damageScale*.08),vehicle.length*(1-damageScale*.1),car.yaw);draw(box,body,vehicle.color.map((v,i)=>Math.max(0,Math.min(1,v+(i===0?damageScale*.25:-damageScale*.12)))),vp);
+ draw(box,mul(body,model(0,vehicle.height*.92,-.10,vehicle.width*.78,.62,vehicle.length*.43)),[.07,.13,.17],vp);
  // Original front fascia, bumpers, lamps and rear light bar add readable vehicle detail.
- draw(box,mul(body,model(0,-.02,-2.02,1.72,.18,.16)),[.12,.14,.15],vp);
- draw(box,mul(body,model(0,-.02,2.02,1.72,.18,.16)),[.12,.14,.15],vp);
- draw(box,mul(body,model(0,.40,-2.025,.72,.16,.035)),[.035,.045,.05],vp);
- for(const side of [-1,1]){draw(box,mul(body,model(side*.62,.58,-2.035,.34,.18,.045)),[.88,.91,.78],vp);draw(box,mul(body,model(side*.62,.48,2.035,.34,.17,.045)),[.78,.08,.045],vp);draw(box,mul(body,model(side*.48,.675,-1.30,.035,.012,.72)),[.8,.88,.92],vp);}
- for(let x of [-1,1])for(let z of [-1.28,1.28]){let steerAngle=z<0?(car.steer||0)*.32:0;let wm=mul(model(car.x,.38,car.z,1,1,1,car.yaw),mul(model(x,0,z,1,1,1,steerAngle),model(0,0,0,.39,.39,.24,Math.PI/2)));draw(wheelMesh,wm,[.025,.03,.035],vp);}
+ draw(box,mul(body,model(0,-.02,-vehicle.length*.50,vehicle.width*.93,.18,.16)),[.12,.14,.15],vp);
+ draw(box,mul(body,model(0,-.02,vehicle.length*.50,vehicle.width*.93,.18,.16)),[.12,.14,.15],vp);
+ draw(box,mul(body,model(0,.40,-vehicle.length*.505,.72,.16,.035)),[.035,.045,.05],vp);
+ for(const side of [-1,1]){draw(box,mul(body,model(side*.62,.58,-vehicle.length*.51,.34,.18,.045)),[.88,.91,.78],vp);draw(box,mul(body,model(side*.62,.48,vehicle.length*.51,.34,.17,.045)),[.78,.08,.045],vp);draw(box,mul(body,model(side*.48,.675,-vehicle.length*.32,.035,.012,.72)),[.8,.88,.92],vp);}
+ for(let x of [-1,1])for(let z of [-vehicle.length*.32,vehicle.length*.32]){let steerAngle=z<0?(car.steer||0)*.32:0;let wm=mul(model(car.x,.38,car.z,1,1,1,car.yaw),mul(model(x*vehicle.width*.39,0,z,1,1,1,steerAngle),model(0,0,0,.39,.39,.24,Math.PI/2)));draw(wheelMesh,wm,[.025,.03,.035],vp);}
 }
 function frame(t){let dt=Math.min(.033,(t-last)/1000||.016);last=t;update(dt);render();requestAnimationFrame(frame);}
 window.addEventListener("resize",()=>{});
