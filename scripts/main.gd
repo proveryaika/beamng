@@ -110,6 +110,8 @@ func _build_vehicle() -> void:
 	car.linear_damp = 0.06
 	car.angular_damp = 1.25
 	car.continuous_cd = true
+	car.contact_monitor = true
+	car.max_contacts_reported = 8
 	car.can_sleep = false
 	car.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	car.center_of_mass = Vector3(0.0, -0.42, 0.0)
