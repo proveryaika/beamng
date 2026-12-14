@@ -18,7 +18,9 @@ An original, offline-first 3D driving sandbox that runs directly in a modern web
 - Mobile touch controls for steering, throttle, brake and handbrake; desktop WASD/arrow keys and spacebar.
 - Chase, hood and distant camera modes, pause/resume and vehicle reset.
 - Four original procedural vehicle presets: coupe, rally car, pickup and cargo van, each with different dimensions and handling parameters.
-- Weather selector with clear, cloudy, rain, fog and night visual conditions. Weather is currently stylized; wet-road tire physics are not implemented yet.
+- Weather selector with clear, cloudy, rain, fog and night visual conditions. Rain currently changes grip response slightly; full tire/water simulation is not implemented.
+- Garage selection panel with vehicle descriptions and quick vehicle switching.
+- Three procedural test environments: industrial road, dirt rally park and wide airfield runway.
 - Original vehicle details including bumpers, headlights, tail lamps and steering front wheels.
 - No install or account required.
 
