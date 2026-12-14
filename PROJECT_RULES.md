@@ -1,26 +1,29 @@
 # RoadLab project rules
 
-These rules apply to every future change in this repository.
+These rules apply to every change in this repository.
 
-## 1. Three-dimensional game
-- The playable driving simulation must remain 3D.
-- Vehicles, chassis, wheels, suspension, collisions, tracks, props and camera belong in the 3D scene.
-- 2D is allowed only for interface elements such as speed, damage indicators and touch buttons.
+## 1. Browser game only
+- The game is published and played as a website in a browser.
+- Do not use Godot, Unity, Unreal, native app frameworks or another game engine.
+- Use standard HTML, CSS, JavaScript and browser-native WebGL for 3D rendering.
 
-## 2. Repository-only development
-- Keep all project code, scenes, settings, documentation and original assets in this repository.
-- Make project changes directly in this GitHub repository.
-- Do not introduce external code hosting, asset hosting, build services, backend platforms or third-party project dependencies.
-- Do not add runtime downloads or network requirements.
+## 2. Three-dimensional gameplay
+- The playable driving simulation must be 3D: vehicles, wheels, environment, obstacles, collisions and camera.
+- A 2D overlay is allowed only for HUD and touch controls.
 
-## 3. Offline-first gameplay
-- Single-player gameplay, controls, physics and save data must work on-device.
-- No mandatory server, login, telemetry, cloud database or internet connection.
+## 3. Repository-only development
+- Keep all source code, scenes/data, configuration, documentation and original assets in this GitHub repository.
+- Do not add third-party JS libraries, CDNs, remote asset URLs, external APIs, build services or external asset hosting.
+- No external runtime downloads.
 
-## 4. Original content
-- Implement original code and create/use original or appropriately licensed assets.
-- Do not copy BeamNG.drive code, proprietary art, vehicle models, maps, branding or extracted game files.
+## 4. No game server
+- Single-player gameplay, rendering, physics and settings run locally in the browser.
+- Static website hosting is enough; no backend, multiplayer server, login, telemetry or cloud database.
 
-## 5. Honest validation
-- Never describe a build as tested unless it has actually been run and checked.
-- Keep known prototype limitations documented.
+## 5. Original content
+- Use original code and original or appropriately licensed assets.
+- Never copy BeamNG.drive code, proprietary art, vehicle models, maps, branding or extracted game files.
+
+## 6. Honest validation
+- Never claim browser/device compatibility or successful testing unless actually tested.
+- Document known prototype limitations.
