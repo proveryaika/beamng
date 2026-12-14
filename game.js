@@ -45,7 +45,7 @@ function update(dt){
  if(keys.brake)speed-=34*dt;
  speed*=Math.pow(keys.brake?0.976:(keys.handbrake?0.986:0.994),dt*60);
  speed=Math.max(-12,Math.min(48,speed));
- let steer=(keys.left?1:0)-(keys.right?1:0);
+ let steer=(keys.left?1:0)-(keys.right?1:0);car.steer=steer;
  let authority=Math.min(1,Math.abs(speed)/2.2);
  car.yaw+=steer*(keys.handbrake?2.0:1.55)*dt*authority*Math.sign(speed||1);
  let side=car.vx*right[0]+car.vz*right[1];
@@ -83,7 +83,12 @@ function render(){const w=canvas.clientWidth,h=canvas.clientHeight;if(canvas.wid
  for(let z=-20;z>-110;z-=18)for(let side of [-1,1]){let x=side*(13+(Math.abs(z)%4));draw(box,model(x,1.2,z,.7,2.4,.7),[.30,.22,.14],vp);draw(box,model(x,3.2,z,2.8,3.4,2.8),[.16,.35,.20],vp);}
  let damageScale=car.damage/100;let body=model(car.x,.72,car.z,1.85*(1-damageScale*.12),.62*(1-damageScale*.08),4*(1-damageScale*.1),car.yaw);draw(box,body,[.12+damageScale*.25,.42-damageScale*.2,.78-damageScale*.45],vp);
  draw(box,mul(body,model(0,.66,-.18,1.48,.63,1.72)),[.07,.13,.17],vp);
- for(let x of [-1,1])for(let z of [-1.28,1.28]){let wm=mul(model(car.x,.38,car.z,1,1,1,car.yaw),mul(model(x,.0,z,1,1,1,0),model(0,0,0,.39,.39,.24,Math.PI/2)));draw(wheelMesh,wm,[.025,.03,.035],vp);}
+ // Original front fascia, bumpers, lamps and rear light bar add readable vehicle detail.
+ draw(box,mul(body,model(0,-.02,-2.02,1.72,.18,.16)),[.12,.14,.15],vp);
+ draw(box,mul(body,model(0,-.02,2.02,1.72,.18,.16)),[.12,.14,.15],vp);
+ draw(box,mul(body,model(0,.40,-2.025,.72,.16,.035)),[.035,.045,.05],vp);
+ for(const side of [-1,1]){draw(box,mul(body,model(side*.62,.58,-2.035,.34,.18,.045)),[.88,.91,.78],vp);draw(box,mul(body,model(side*.62,.48,2.035,.34,.17,.045)),[.78,.08,.045],vp);draw(box,mul(body,model(side*.48,.675,-1.30,.035,.012,.72)),[.8,.88,.92],vp);}
+ for(let x of [-1,1])for(let z of [-1.28,1.28]){let steerAngle=z<0?(car.steer||0)*.32:0;let wm=mul(model(car.x,.38,car.z,1,1,1,car.yaw),mul(model(x,0,z,1,1,1,steerAngle),model(0,0,0,.39,.39,.24,Math.PI/2)));draw(wheelMesh,wm,[.025,.03,.035],vp);}
 }
 function frame(t){let dt=Math.min(.033,(t-last)/1000||.016);last=t;update(dt);render();requestAnimationFrame(frame);}
 window.addEventListener("resize",()=>{});
