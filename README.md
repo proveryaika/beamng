@@ -12,7 +12,7 @@ An original, offline-first 3D driving sandbox that runs directly in a modern web
 
 ## Current browser prototype
 - Procedural 3D environment, road, scenery and collision obstacles.
-- 3D vehicle with a sculpted custom body mesh, separate glass canopy, four rotating tires and metallic wheel hubs.
+- Four original procedural 3D vehicle silhouettes (coupe, rally, pickup and van) using a custom body shell and cabin geometry, separate bumpers/lights/mirrors/side skirts, four rotating tires and alloy-style multi-spoke wheel faces.
 - Local driving simulation with acceleration, braking, steering, lateral grip and collision response.
 - Responsive simulator-style HUD with speed bar, gear, RPM and vehicle condition.
 - Mobile touch controls for steering, throttle, brake and handbrake; desktop WASD/arrow keys and spacebar.
@@ -25,7 +25,7 @@ An original, offline-first 3D driving sandbox that runs directly in a modern web
 - Original vehicle details including bumpers, headlights, tail lamps and steering front wheels.
 - No install or account required.
 
-This is an early prototype, not a finished vehicle simulator. Vehicle dynamics and damage are simplified; there is no soft-body deformation, advanced tire contact solver, sound, traffic or multiplayer yet. Browser/device testing is still required. The interface uses an original motorsport-simulator layout and does not reproduce BeamNG.drive's proprietary UI assets.
+Vehicle geometry is original procedural low-poly art, not photorealistic scanned or manufacturer-grade models. This is an early prototype, not a finished vehicle simulator. Vehicle dynamics and damage are simplified; there is no soft-body deformation, advanced tire contact solver, sound, traffic or multiplayer yet. Browser/device testing is still required. The interface uses an original motorsport-simulator layout and does not reproduce BeamNG.drive's proprietary UI assets.
 
 ## Run locally
 Open `index.html` in a modern browser with WebGL enabled. For publishing, serve the repository's static files as a website. No backend or game server is needed.
