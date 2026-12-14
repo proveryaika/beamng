@@ -1,0 +1,54 @@
+(() => {
+"use strict";
+const canvas=document.getElementById("view"), gl=canvas.getContext("webgl",{antialias:true,alpha:false});
+const speedEl=document.getElementById("speed"),damageEl=document.getElementById("damage"),messageEl=document.getElementById("message");
+if(!gl){messageEl.textContent="WEBGL IS NOT AVAILABLE IN THIS BROWSER";return;}
+const vertex=`attribute vec3 aPosition; attribute vec3 aNormal; uniform mat4 uMVP; uniform mat4 uModel; varying vec3 vNormal; varying vec3 vWorld; void main(){vec4 w=uModel*vec4(aPosition,1.0);vWorld=w.xyz;vNormal=mat3(uModel)*aNormal;gl_Position=uMVP*vec4(aPosition,1.0);}`;
+const fragment=`precision mediump float; varying vec3 vNormal; varying vec3 vWorld; uniform vec3 uColor; uniform vec3 uLight; void main(){float l=max(dot(normalize(vNormal),normalize(uLight)),0.0);float shade=0.48+0.52*l;float fog=clamp((length(vWorld.xz)-55.0)/115.0,0.0,0.55);vec3 col=uColor*shade;col=mix(col,vec3(0.62,0.72,0.73),fog);gl_FragColor=vec4(col,1.0);}`;
+function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
+const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
+const loc={pos:gl.getAttribLocation(program,"aPosition"),normal:gl.getAttribLocation(program,"aNormal"),mvp:gl.getUniformLocation(program,"uMVP"),model:gl.getUniformLocation(program,"uModel"),color:gl.getUniformLocation(program,"uColor"),light:gl.getUniformLocation(program,"uLight")};
+gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.clearColor(.55,.70,.78,1);gl.uniform3f(loc.light,-.4,1,.35);
+function mesh(data){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);return {buffer:b,count:data.length/6};}
+function face(out,n,a,b,c,d){for(const p of [a,b,c,a,c,d])out.push(...p,...n);}
+function cube(){let o=[];face(o,[0,0,1],[-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]);face(o,[0,0,-1],[.5,-.5,-.5],[-.5,-.5,-.5],[-.5,.5,-.5],[.5,.5,-.5]);face(o,[1,0,0],[.5,-.5,.5],[.5,-.5,-.5],[.5,.5,-.5],[.5,.5,.5]);face(o,[-1,0,0],[-.5,-.5,-.5],[-.5,-.5,.5],[-.5,.5,.5],[-.5,.5,-.5]);face(o,[0,1,0],[-.5,.5,.5],[.5,.5,.5],[.5,.5,-.5],[-.5,.5,-.5]);face(o,[0,-1,0],[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5]);return mesh(o);}
+function cylinder(segments=16){let o=[];for(let i=0;i<segments;i++){let a=i/segments*Math.PI*2,b=(i+1)/segments*Math.PI*2,p=[Math.cos(a),Math.sin(a)],q=[Math.cos(b),Math.sin(b)];let v0=[p[0],p[1],-.5],v1=[q[0],q[1],-.5],v2=[q[0],q[1],.5],v3=[p[0],p[1],.5];let n=[(p[0]+q[0])/2,(p[1]+q[1])/2,0];face(o,n,v0,v1,v2,v3);o.push(0,0,-.5,0,0,-1,p[0],p[1],-.5,0,0,-1,q[0],q[1],-.5,0,0,-1);o.push(0,0,.5,0,0,1,q[0],q[1],.5,0,0,1,p[0],p[1],.5,0,0,1);}return mesh(o);}
+const box=cube(),wheelMesh=cylinder();
+function identity(){return [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];}
+function mul(a,b){let o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
+function model(x,y,z,sx,sy,sz,yaw=0){let c=Math.cos(yaw),s=Math.sin(yaw);return [c*sx,0,-s*sx,0,0,sy,0,0,s*sz,0,c*sz,0,x,y,z,1];}
+function perspective(fovy,aspect,near,far){let f=1/Math.tan(fovy/2),nf=1/(near-far);return [f/aspect,0,0,0,0,f,0,0,0,0,(far+near)*nf,-1,0,0,2*far*near*nf,0];}
+function lookAt(eye,center,up){let z=norm(sub(eye,center)),x=norm(cross(up,z)),y=cross(z,x);return [x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1];}
+const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),scale=(a,s)=>a.map(v=>v*s),dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>scale(a,1/(Math.hypot(...a)||1));
+function draw(m,modelM,color,viewProj){gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.enableVertexAttribArray(loc.pos);gl.vertexAttribPointer(loc.pos,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(loc.normal);gl.vertexAttribPointer(loc.normal,3,gl.FLOAT,false,24,12);gl.uniformMatrix4fv(loc.model,false,new Float32Array(modelM));gl.uniformMatrix4fv(loc.mvp,false,new Float32Array(mul(viewProj,modelM)));gl.uniform3fv(loc.color,color);gl.drawArrays(gl.TRIANGLES,0,m.count);}
+const car={x:0,z:0,yaw:0,vx:0,vz:0,vy:0,spin:0,damage:0};
+const obstacles=[{x:4,z:-17,s:[1.5,1.3,1.5]},{x:-4.5,z:-25,s:[2,.9,1]},{x:7,z:-36,s:[2,1.4,2]},{x:-8,z:-48,s:[3,.7,1.5]}];
+const keys={gas:false,brake:false,left:false,right:false};let last=0,cam=[0,5,9];
+function reset(){Object.assign(car,{x:0,z:0,yaw:0,vx:0,vz:0,vy:0,spin:0,damage:0});}
+document.getElementById("reset").addEventListener("click",reset);
+window.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(["w","arrowup"].includes(k))keys.gas=true;if(["s","arrowdown"].includes(k))keys.brake=true;if(["a","arrowleft"].includes(k))keys.left=true;if(["d","arrowright"].includes(k))keys.right=true;if(k==="r")reset();});
+window.addEventListener("keyup",e=>{const k=e.key.toLowerCase();if(["w","arrowup"].includes(k))keys.gas=false;if(["s","arrowdown"].includes(k))keys.brake=false;if(["a","arrowleft"].includes(k))keys.left=false;if(["d","arrowright"].includes(k))keys.right=false;});
+document.querySelectorAll("[data-control]").forEach(b=>{const k=b.dataset.control;const down=e=>{e.preventDefault();keys[k]=true;b.classList.add("active");};const up=e=>{e.preventDefault();keys[k]=false;b.classList.remove("active");};b.addEventListener("pointerdown",down);b.addEventListener("pointerup",up);b.addEventListener("pointercancel",up);b.addEventListener("lostpointercapture",up);});
+function update(dt){let forward=[-Math.sin(car.yaw),-Math.cos(car.yaw)],right=[Math.cos(car.yaw),-Math.sin(car.yaw)],speed=car.vx*forward[0]+car.vz*forward[1];if(keys.gas)speed+=19*dt;if(keys.brake)speed-=27*dt;speed*=Math.pow(keys.brake?.985:.992,dt*60);speed=Math.max(-9,Math.min(43,speed));let steer=(keys.left?1:0)-(keys.right?1:0);car.yaw+=steer*1.65*dt*Math.min(1,Math.abs(speed)/3)*Math.sign(speed||1);let side=car.vx*right[0]+car.vz*right[1];side*=Math.pow(.82,dt*60);car.vx=forward[0]*speed+right[0]*side;car.vz=forward[1]*speed+right[1]*side;car.x+=car.vx*dt;car.z+=car.vz*dt;
+ for(const o of obstacles){let dx=car.x-o.x,dz=car.z-o.z;if(Math.abs(dx)<o.s[0]/2+1.05&&Math.abs(dz)<o.s[2]/2+2.0){let impact=Math.hypot(car.vx,car.vz);if(impact>3){car.damage=Math.min(100,car.damage+Math.min(22,impact*.38));car.vx*= -.28;car.vz*= -.28;car.x+=Math.sign(dx||1)*.7;car.z+=Math.sign(dz||1)*.7;}}}
+ if(Math.abs(car.x)>32){car.x=Math.sign(car.x)*32;car.vx*=-.4;}car.spin+=speed*dt/0.39;
+ speedEl.textContent=String(Math.round(Math.abs(speed)*3.6)).padStart(3,"0");damageEl.textContent="BODY "+Math.round(car.damage)+"%";
+}
+function render(){const w=canvas.clientWidth,h=canvas.clientHeight;if(canvas.width!==Math.floor(w*devicePixelRatio)||canvas.height!==Math.floor(h*devicePixelRatio)){canvas.width=Math.floor(w*devicePixelRatio);canvas.height=Math.floor(h*devicePixelRatio);gl.viewport(0,0,canvas.width,canvas.height);}gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const f=[-Math.sin(car.yaw),0,-Math.cos(car.yaw)],target=[car.x,0.6,car.z],eye=[car.x-f[0]*9,5.1,car.z-f[2]*9];cam=add(scale(cam,.88),scale(eye,.12));const vp=mul(perspective(1.02,canvas.width/canvas.height,.1,240),lookAt(cam,target,[0,1,0]));
+ draw(box,model(0,-.6,-55,90,1,180),[.22,.31,.23],vp);
+ // road lane, long perspective strips
+ draw(box,model(0,-.085,-45,10,.06,110),[.19,.21,.21],vp);
+ for(let z=-100;z<20;z+=8){draw(box,model(-3.2,-.045,z,.10,.025,3.8),[.88,.82,.62],vp);draw(box,model(3.2,-.045,z,.10,.025,3.8),[.88,.82,.62],vp);}
+ for(let x=-28;x<=28;x+=4)draw(box,model(x,-.08,-45,.035,.02,110),[.35,.39,.31],vp);
+ for(const o of obstacles)draw(box,model(o.x,o.s[1]/2,o.z,...o.s),[.72,.24,.12],vp);
+ // distant simple trees / scenery
+ for(let z=-20;z>-110;z-=18)for(let side of [-1,1]){let x=side*(13+(Math.abs(z)%4));draw(box,model(x,1.2,z,.7,2.4,.7),[.30,.22,.14],vp);draw(box,model(x,3.2,z,2.8,3.4,2.8),[.16,.35,.20],vp);}
+ let damageScale=car.damage/100;let body=model(car.x,.72,car.z,1.85*(1-damageScale*.12),.62*(1-damageScale*.08),4*(1-damageScale*.1),car.yaw);draw(box,body,[.12+damageScale*.25,.42-damageScale*.2,.78-damageScale*.45],vp);
+ draw(box,mul(body,model(0,.66,-.18,1.48,.63,1.72)),[.07,.13,.17],vp);
+ for(let x of [-1,1])for(let z of [-1.28,1.28]){let wm=mul(model(car.x,.38,car.z,1,1,1,car.yaw),mul(model(x,.0,z,1,1,1,0),model(0,0,0,.39,.39,.24,Math.PI/2)));draw(wheelMesh,wm,[.025,.03,.035],vp);}
+}
+function frame(t){let dt=Math.min(.033,(t-last)/1000||.016);last=t;update(dt);render();requestAnimationFrame(frame);}
+window.addEventListener("resize",()=>{});
+requestAnimationFrame(frame);
+})();
