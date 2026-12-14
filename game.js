@@ -31,9 +31,9 @@ const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),scale=(a,s
 function draw(m,modelM,color,viewProj){gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.enableVertexAttribArray(loc.pos);gl.vertexAttribPointer(loc.pos,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(loc.normal);gl.vertexAttribPointer(loc.normal,3,gl.FLOAT,false,24,12);gl.uniformMatrix4fv(loc.model,false,new Float32Array(modelM));gl.uniformMatrix4fv(loc.mvp,false,new Float32Array(mul(viewProj,modelM)));gl.uniform3fv(loc.color,color);gl.drawArrays(gl.TRIANGLES,0,m.count);}
 const car={x:0,z:0,yaw:0,vx:0,vz:0,vy:0,spin:0,damage:0};
 let paused=false,cameraMode=0,impactCooldown=0,toastTimer=0;
-const vehicleSelect={value:"coupe"},weatherSelect=document.getElementById("weather-select"),mapSelect=document.getElementById("map-select");
+const weatherSelect=document.getElementById("weather-select"),mapSelect=document.getElementById("map-select");
 const garage=document.getElementById("garage-screen"),garageDescriptions={coupe:"A balanced rear-drive coupe for everyday testing.",rally:"Lightweight rally setup with sharper steering and stronger acceleration.",pickup:"A heavy utility truck with a long wheelbase and slower response.",van:"A tall commercial van built for steady, predictable driving."};
-function chooseVehicle(id){vehicle=vehicles[id]||vehicles.coupe;vehicleSelect.value=id;document.querySelectorAll(".vehicle-card").forEach(card=>card.classList.toggle("selected",card.dataset.vehicle===id));document.getElementById("garage-description").textContent=garageDescriptions[id];}
+function chooseVehicle(id){vehicle=vehicles[id]||vehicles.coupe;document.querySelectorAll(".vehicle-card").forEach(card=>card.classList.toggle("selected",card.dataset.vehicle===id));document.getElementById("garage-description").textContent=garageDescriptions[id];}
 document.getElementById("garage-open").addEventListener("click",()=>{setPaused(true);garage.hidden=false;});
 document.getElementById("garage-close").addEventListener("click",()=>{garage.hidden=true;setPaused(false);});
 document.getElementById("garage-drive").addEventListener("click",()=>{garage.hidden=true;reset();setPaused(false);showToast(vehicle.name+" READY");});
@@ -69,7 +69,7 @@ function update(dt){
  side*=Math.pow(keys.handbrake?0.94:(weather==="rain"?0.86:0.78),dt*60);
  car.vx=forward[0]*speed+right[0]*side;car.vz=forward[1]*speed+right[1]*side;
  car.x+=car.vx*dt;car.z+=car.vz*dt;
- for(const o of obstacles){
+ if(mapType!=="airfield")for(const o of obstacles){
   let dx=car.x-o.x,dz=car.z-o.z;
   if(Math.abs(dx)<o.s[0]/2+1.05&&Math.abs(dz)<o.s[2]/2+2.0){
    let impact=Math.hypot(car.vx,car.vz);
