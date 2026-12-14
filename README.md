@@ -14,11 +14,13 @@ An original, offline-first 3D driving sandbox that runs directly in a modern web
 - Procedural 3D environment, road, scenery and collision obstacles.
 - 3D vehicle with a visible chassis, cabin and four wheels.
 - Local driving simulation with acceleration, braking, steering, lateral grip and collision response.
-- Basic visual body damage and speed/damage HUD.
-- Touch controls for phones and keyboard controls for desktop.
+- Responsive simulator-style HUD with speed bar, gear, RPM and vehicle condition.
+- Mobile touch controls for steering, throttle, brake and handbrake; desktop WASD/arrow keys and spacebar.
+- Chase, hood and distant camera modes, pause/resume and vehicle reset.
+- Original vehicle details including bumpers, headlights, tail lamps and steering front wheels.
 - No install or account required.
 
-This is an early prototype, not a finished vehicle simulator. Vehicle dynamics and damage are simplified; there is no soft-body deformation yet. Browser/device testing is still required.
+This is an early prototype, not a finished vehicle simulator. Vehicle dynamics and damage are simplified; there is no soft-body deformation, realistic suspension solver, sound, traffic or multiplayer yet. Browser/device testing is still required. The interface uses an original motorsport-simulator layout and does not reproduce BeamNG.drive's proprietary UI assets.
 
 ## Run locally
 Open `index.html` in a modern browser with WebGL enabled. For publishing, serve the repository's static files as a website. No backend or game server is needed.
