@@ -2,6 +2,7 @@
 "use strict";
 const canvas=document.getElementById("view"), gl=canvas.getContext("webgl",{antialias:true,alpha:false});
 const speedEl=document.getElementById("speed"),damageEl=document.getElementById("damage"),messageEl=document.getElementById("message");
+const speedBar=document.getElementById("speedbar"),conditionBar=document.getElementById("condition"),gearEl=document.getElementById("gear"),rpmEl=document.getElementById("rpm"),toastEl=document.getElementById("toast"),pauseScreen=document.getElementById("pause-screen");
 if(!gl){messageEl.textContent="WEBGL IS NOT AVAILABLE IN THIS BROWSER";return;}
 const vertex=`attribute vec3 aPosition; attribute vec3 aNormal; uniform mat4 uMVP; uniform mat4 uModel; varying vec3 vNormal; varying vec3 vWorld; void main(){vec4 w=uModel*vec4(aPosition,1.0);vWorld=w.xyz;vNormal=mat3(uModel)*aNormal;gl_Position=uMVP*vec4(aPosition,1.0);}`;
 const fragment=`precision mediump float; varying vec3 vNormal; varying vec3 vWorld; uniform vec3 uColor; uniform vec3 uLight; void main(){float l=max(dot(normalize(vNormal),normalize(uLight)),0.0);float shade=0.48+0.52*l;float fog=clamp((length(vWorld.xz)-55.0)/115.0,0.0,0.55);vec3 col=uColor*shade;col=mix(col,vec3(0.62,0.72,0.73),fog);gl_FragColor=vec4(col,1.0);}`;
@@ -22,20 +23,56 @@ function lookAt(eye,center,up){let z=norm(sub(eye,center)),x=norm(cross(up,z)),y
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),scale=(a,s)=>a.map(v=>v*s),dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>scale(a,1/(Math.hypot(...a)||1));
 function draw(m,modelM,color,viewProj){gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.enableVertexAttribArray(loc.pos);gl.vertexAttribPointer(loc.pos,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(loc.normal);gl.vertexAttribPointer(loc.normal,3,gl.FLOAT,false,24,12);gl.uniformMatrix4fv(loc.model,false,new Float32Array(modelM));gl.uniformMatrix4fv(loc.mvp,false,new Float32Array(mul(viewProj,modelM)));gl.uniform3fv(loc.color,color);gl.drawArrays(gl.TRIANGLES,0,m.count);}
 const car={x:0,z:0,yaw:0,vx:0,vz:0,vy:0,spin:0,damage:0};
+let paused=false,cameraMode=0,impactCooldown=0,toastTimer=0;
+function showToast(text){toastEl.textContent=text;toastEl.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove("show"),1500);}
 const obstacles=[{x:4,z:-17,s:[1.5,1.3,1.5]},{x:-4.5,z:-25,s:[2,.9,1]},{x:7,z:-36,s:[2,1.4,2]},{x:-8,z:-48,s:[3,.7,1.5]}];
-const keys={gas:false,brake:false,left:false,right:false};let last=0,cam=[0,5,9];
-function reset(){Object.assign(car,{x:0,z:0,yaw:0,vx:0,vz:0,vy:0,spin:0,damage:0});}
+const keys={gas:false,brake:false,left:false,right:false,handbrake:false};let last=0,cam=[0,5,9];
+function reset(){Object.assign(car,{x:0,z:0,yaw:0,vx:0,vz:0,vy:0,spin:0,damage:0});impactCooldown=0;showToast("VEHICLE RESET");}
 document.getElementById("reset").addEventListener("click",reset);
-window.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(["w","arrowup"].includes(k))keys.gas=true;if(["s","arrowdown"].includes(k))keys.brake=true;if(["a","arrowleft"].includes(k))keys.left=true;if(["d","arrowright"].includes(k))keys.right=true;if(k==="r")reset();});
-window.addEventListener("keyup",e=>{const k=e.key.toLowerCase();if(["w","arrowup"].includes(k))keys.gas=false;if(["s","arrowdown"].includes(k))keys.brake=false;if(["a","arrowleft"].includes(k))keys.left=false;if(["d","arrowright"].includes(k))keys.right=false;});
+document.getElementById("camera").addEventListener("click",()=>{cameraMode=(cameraMode+1)%3;showToast(["CHASE CAMERA","HOOD CAMERA","FAR CAMERA"][cameraMode]);});
+function setPaused(value){paused=value;pauseScreen.hidden=!paused;document.getElementById("pause").textContent=paused?"▶":"Ⅱ";Object.keys(keys).forEach(k=>keys[k]=false);}
+document.getElementById("pause").addEventListener("click",()=>setPaused(!paused));document.getElementById("resume").addEventListener("click",()=>setPaused(false));document.getElementById("restart").addEventListener("click",()=>{reset();setPaused(false);});
+window.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(["w","arrowup"].includes(k))keys.gas=true;if(["s","arrowdown"].includes(k))keys.brake=true;if(["a","arrowleft"].includes(k))keys.left=true;if(["d","arrowright"].includes(k))keys.right=true;if(k==="r")reset();if(k===" "){keys.handbrake=true;e.preventDefault();}if(k==="escape")setPaused(!paused);});
+window.addEventListener("keyup",e=>{const k=e.key.toLowerCase();if(["w","arrowup"].includes(k))keys.gas=false;if(["s","arrowdown"].includes(k))keys.brake=false;if(["a","arrowleft"].includes(k))keys.left=false;if(["d","arrowright"].includes(k))keys.right=false;if(k===" ")keys.handbrake=false;});
 document.querySelectorAll("[data-control]").forEach(b=>{const k=b.dataset.control;const down=e=>{e.preventDefault();keys[k]=true;b.classList.add("active");};const up=e=>{e.preventDefault();keys[k]=false;b.classList.remove("active");};b.addEventListener("pointerdown",down);b.addEventListener("pointerup",up);b.addEventListener("pointercancel",up);b.addEventListener("lostpointercapture",up);});
-function update(dt){let forward=[-Math.sin(car.yaw),-Math.cos(car.yaw)],right=[Math.cos(car.yaw),-Math.sin(car.yaw)],speed=car.vx*forward[0]+car.vz*forward[1];if(keys.gas)speed+=19*dt;if(keys.brake)speed-=27*dt;speed*=Math.pow((keys.brake ? 0.985 : 0.992),dt*60);speed=Math.max(-9,Math.min(43,speed));let steer=(keys.left?1:0)-(keys.right?1:0);car.yaw+=steer*1.65*dt*Math.min(1,Math.abs(speed)/3)*Math.sign(speed||1);let side=car.vx*right[0]+car.vz*right[1];side*=Math.pow(.82,dt*60);car.vx=forward[0]*speed+right[0]*side;car.vz=forward[1]*speed+right[1]*side;car.x+=car.vx*dt;car.z+=car.vz*dt;
- for(const o of obstacles){let dx=car.x-o.x,dz=car.z-o.z;if(Math.abs(dx)<o.s[0]/2+1.05&&Math.abs(dz)<o.s[2]/2+2.0){let impact=Math.hypot(car.vx,car.vz);if(impact>3){car.damage=Math.min(100,car.damage+Math.min(22,impact*.38));car.vx*= -.28;car.vz*= -.28;car.x+=Math.sign(dx||1)*.7;car.z+=Math.sign(dz||1)*.7;}}}
- if(Math.abs(car.x)>32){car.x=Math.sign(car.x)*32;car.vx*=-.4;}car.spin+=speed*dt/0.39;
- speedEl.textContent=String(Math.round(Math.abs(speed)*3.6)).padStart(3,"0");damageEl.textContent="BODY "+Math.round(car.damage)+"%";
+window.addEventListener("blur",()=>Object.keys(keys).forEach(k=>keys[k]=false));document.addEventListener("visibilitychange",()=>{if(document.hidden)Object.keys(keys).forEach(k=>keys[k]=false);});
+function update(dt){
+ if(paused)return;
+ impactCooldown=Math.max(0,impactCooldown-dt);
+ let forward=[-Math.sin(car.yaw),-Math.cos(car.yaw)],right=[Math.cos(car.yaw),-Math.sin(car.yaw)];
+ let speed=car.vx*forward[0]+car.vz*forward[1];
+ if(keys.gas)speed+=21*dt;
+ if(keys.brake)speed-=34*dt;
+ speed*=Math.pow(keys.brake?0.976:(keys.handbrake?0.986:0.994),dt*60);
+ speed=Math.max(-12,Math.min(48,speed));
+ let steer=(keys.left?1:0)-(keys.right?1:0);
+ let authority=Math.min(1,Math.abs(speed)/2.2);
+ car.yaw+=steer*(keys.handbrake?2.0:1.55)*dt*authority*Math.sign(speed||1);
+ let side=car.vx*right[0]+car.vz*right[1];
+ side*=Math.pow(keys.handbrake?0.94:0.78,dt*60);
+ car.vx=forward[0]*speed+right[0]*side;car.vz=forward[1]*speed+right[1]*side;
+ car.x+=car.vx*dt;car.z+=car.vz*dt;
+ for(const o of obstacles){
+  let dx=car.x-o.x,dz=car.z-o.z;
+  if(Math.abs(dx)<o.s[0]/2+1.05&&Math.abs(dz)<o.s[2]/2+2.0){
+   let impact=Math.hypot(car.vx,car.vz);
+   if(impact>3&&impactCooldown<=0){
+    car.damage=Math.min(100,car.damage+Math.min(35,impact*.72));
+    car.vx*=-.34;car.vz*=-.34;car.x+=Math.sign(dx||1)*.85;car.z+=Math.sign(dz||1)*.85;
+    impactCooldown=.65;showToast("IMPACT DETECTED · BODY DAMAGE");
+   }
+  }
+ }
+ if(Math.abs(car.x)>32){car.x=Math.sign(car.x)*32;car.vx*=-.4;}
+ car.spin+=speed*dt/0.39;
+ const kmh=Math.round(Math.abs(speed)*3.6),gear=speed>1?(kmh<28?1:kmh<58?2:kmh<105?3:kmh<155?4:5):(speed< -1?"R":"N");
+ speedEl.textContent=String(kmh).padStart(3,"0");damageEl.textContent=Math.round(100-car.damage)+"%";
+ speedBar.style.width=Math.min(100,kmh/180*100)+"%";conditionBar.style.width=(100-car.damage)+"%";
+ conditionBar.style.background=car.damage>65?"#e36b5f":car.damage>30?"#f1bd62":"#83d6a0";
+ gearEl.textContent=gear;rpmEl.textContent=String(Math.round(850+Math.min(6200,Math.abs(speed)*125+(keys.gas?800:0))));
 }
 function render(){const w=canvas.clientWidth,h=canvas.clientHeight;if(canvas.width!==Math.floor(w*devicePixelRatio)||canvas.height!==Math.floor(h*devicePixelRatio)){canvas.width=Math.floor(w*devicePixelRatio);canvas.height=Math.floor(h*devicePixelRatio);gl.viewport(0,0,canvas.width,canvas.height);}gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- const f=[-Math.sin(car.yaw),0,-Math.cos(car.yaw)],target=[car.x,0.6,car.z],eye=[car.x-f[0]*9,5.1,car.z-f[2]*9];cam=add(scale(cam,.88),scale(eye,.12));const vp=mul(perspective(1.02,canvas.width/canvas.height,.1,240),lookAt(cam,target,[0,1,0]));
+ const f=[-Math.sin(car.yaw),0,-Math.cos(car.yaw)],target=[car.x,0.6,car.z];let eye=cameraMode===1?[car.x+f[0]*.15,1.65,car.z+f[2]*.15]:cameraMode===2?[car.x-f[0]*15,8.0,car.z-f[2]*15]:[car.x-f[0]*9,5.1,car.z-f[2]*9];if(cameraMode===1)target[1]=1.45;cam=add(scale(cam,.84),scale(eye,.16));const vp=mul(perspective(1.02,canvas.width/canvas.height,.1,240),lookAt(cam,target,[0,1,0]));
  draw(box,model(0,-.6,-55,90,1,180),[.22,.31,.23],vp);
  // road lane, long perspective strips
  draw(box,model(0,-.085,-45,10,.06,110),[.19,.21,.21],vp);
