@@ -130,6 +130,15 @@ function render(){const w=canvas.clientWidth,h=canvas.clientHeight;const dpr=Mat
  draw(box,mul(body,model(0,.10,-.30,.58,.025,.23)),vehicle.color.map(v=>Math.min(1,v*1.16+.035)),vp);
  draw(box,mul(body,model(0,-.22,-.49,.66,.075,.045)),[.045,.055,.062],vp);
  draw(box,mul(body,model(0,-.22,.49,.68,.075,.045)),[.045,.055,.062],vp);
+ // Vehicle-specific bodywork: distinct cabins, glazing, utility bed and rally aero.
+ if(vehicle===vehicles.coupe){draw(box,mul(body,model(0,.27,-.06,.70,.055,.38)),vehicle.color.map(v=>Math.min(1,v*1.12+.05)),vp);draw(box,mul(body,model(0,.35,-.10,.66,.035,.28)),[.045,.075,.09],vp);}
+ if(vehicle===vehicles.rally){draw(box,mul(body,model(0,.49,-.02,.16,.12,.20)),[.12,.14,.15],vp);draw(box,mul(body,model(0,.55,-.02,.12,.025,.14)),[.22,.24,.25],vp);for(const side of [-1,1]){draw(box,mul(body,model(side*.49,-.08,-.31,.10,.20,.25)),[.12,.13,.14],vp);draw(box,mul(body,model(side*.49,-.08,.31,.10,.20,.25)),[.12,.13,.14],vp);}}
+ if(vehicle===vehicles.pickup){draw(glassMesh,mul(body,model(0,.43,-.17,.82,.62,.40)),[.055,.12,.16],vp);draw(box,mul(body,model(0,.12,-.49,.86,.08,.08)),[.12,.14,.15],vp);}
+ if(vehicle===vehicles.van){for(const side of [-1,1]){draw(box,mul(body,model(side*.476,.22,-.02,.025,.27,.25)),[.055,.12,.15],vp);draw(box,mul(body,model(side*.476,.22,.29,.025,.27,.20)),[.055,.12,.15],vp);draw(box,mul(body,model(side*.48,-.10,.02,.025,.018,.48)),[.28,.31,.32],vp);}draw(box,mul(body,model(0,-.05,-.50,.72,.24,.025)),[.055,.12,.15],vp);}
+ // Door handles, grille slats and exhaust outlets are separate meshes.
+ for(const side of [-1,1]){draw(box,mul(body,model(side*.505,.02,.02,.018,.035,.11)),[.22,.25,.27],vp);}
+ for(let grille=0;grille<3;grille++)draw(box,mul(body,model(0,-.02,-.512+grille*.012,.30,.018,.008)),[.30,.34,.36],vp);
+ for(const side of [-1,1])draw(box,mul(body,model(side*.28,-.20,.505,.075,.045,.025)),[.42,.45,.47],vp);
  for(let i=0;i<4;i++){const sx=i%2===0?-1:1,front=i<2,z=front?-vehicle.length*.32:vehicle.length*.32,steerAngle=front?(car.steer||0)*.32:0,susp=car.suspension[i].y;let wm=mul(model(car.x,0,car.z,1,1,1,car.yaw),mul(model(sx*vehicle.width*.39,.38+susp,z,1,1,1,steerAngle),mul(rotateX(car.spin),model(0,0,0,.39,.39,.24,Math.PI/2))));draw(wheelMesh,wm,[.025,.03,.035],vp);let hub=mul(wm,model(0,0,0,.48,.48,1.08,0));draw(rimMesh,hub,[.42,.47,.50],vp);draw(rimMesh,mul(hub,model(0,0,.54,.42,.42,.18,0)),[.12,.15,.17],vp);for(let spoke=0;spoke<5;spoke++){const a=spoke*Math.PI*2/5;draw(box,mul(hub,mul(rotateZ(a),model(0,0,.62,.055,.34,.045))),[.68,.72,.74],vp);}}
 }
 function frame(t){let dt=Math.min(.033,(t-last)/1000||.016);last=t;update(dt);render();requestAnimationFrame(frame);}
