@@ -105,7 +105,7 @@ func _add_obstacle(pos: Vector3, dimensions: Vector3) -> void:
 func _build_vehicle() -> void:
 	car = RigidBody3D.new()
 	car.name = "PlayerVehicle"
-	car.position = Vector3(0.0, 1.25, 0.0)
+	car.position = Vector3(0.0, 0.9, 0.0)
 	car.mass = 1150.0
 	car.linear_damp = 0.06
 	car.angular_damp = 1.25
@@ -247,8 +247,8 @@ func _simulate_suspension_and_tires(gas_input: float, brake_input: float, steer_
 	var forward_speed := car.linear_velocity.dot(-car.global_basis.z)
 	for i in range(wheel_offsets.size()):
 		var local_offset: Vector3 = wheel_offsets[i]
-		var ray_start := car.global_transform * (local_offset + Vector3.UP * 0.25)
-		var ray_end := ray_start + Vector3.DOWN * (SUSPENSION_TRAVEL + 0.25)
+		var ray_start := car.global_transform * local_offset
+		var ray_end := ray_start + Vector3.DOWN * (SUSPENSION_REST + SUSPENSION_TRAVEL + 0.39)
 		var query := PhysicsRayQueryParameters3D.create(ray_start, ray_end)
 		query.exclude = [car.get_rid()]
 		var hit := space.intersect_ray(query)
@@ -256,7 +256,7 @@ func _simulate_suspension_and_tires(gas_input: float, brake_input: float, steer_
 		var suspension_length := SUSPENSION_TRAVEL
 		if not hit.is_empty():
 			var hit_point: Vector3 = hit.position
-			suspension_length = ray_start.distance_to(hit_point) - 0.25
+			suspension_length = ray_start.distance_to(hit_point) - 0.39
 			var compression := clampf(SUSPENSION_REST - suspension_length, 0.0, SUSPENSION_TRAVEL)
 			var point_velocity := car.get_velocity_at_local_position(local_offset)
 			var spring_force := maxf(0.0, compression * SPRING_STIFFNESS - point_velocity.y * DAMPER_STIFFNESS)
