@@ -12,7 +12,7 @@ An original, offline-first 3D driving sandbox that runs directly in a modern web
 
 ## Current browser prototype
 - Procedural 3D environment, road, scenery and collision obstacles.
-- 3D vehicle with a visible chassis, cabin and four wheels.
+- 3D vehicle with a sculpted custom body mesh, separate glass canopy, four rotating tires and metallic wheel hubs.
 - Local driving simulation with acceleration, braking, steering, lateral grip and collision response.
 - Responsive simulator-style HUD with speed bar, gear, RPM and vehicle condition.
 - Mobile touch controls for steering, throttle, brake and handbrake; desktop WASD/arrow keys and spacebar.
@@ -20,7 +20,7 @@ An original, offline-first 3D driving sandbox that runs directly in a modern web
 - Four original procedural vehicle presets: coupe, rally car, pickup and cargo van, each with different dimensions and handling parameters.
 - Weather selector with clear, cloudy, rain, fog and night visual conditions. Rain currently changes grip response slightly; full tire/water simulation is not implemented.
 - Garage selection panel with vehicle descriptions and quick vehicle switching.
-- Four procedural environments: industrial road, dirt rally park, wide airfield runway and a streamed open-world town with a road grid, low-poly buildings, park and free-roam driving area.
+- Four procedural environments: industrial road, dirt rally park, wide airfield runway and an open-world free-roam map with a procedural road grid, buildings and park. The playable ground boundary is 11,160 × 11,160 world units (18× the previous 620-unit map width).
 - Four independent spring/damper suspension units with visible wheel travel, front-wheel steering, animated wheel rotation and body pitch/roll response. This is an arcade approximation, not a full rigid-body tire solver.
 - Original vehicle details including bumpers, headlights, tail lamps and steering front wheels.
 - No install or account required.
