@@ -1,9 +1,51 @@
 (() => {
 "use strict";
-const canvas=document.getElementById("view"), gl=canvas.getContext("webgl",{antialias:true,alpha:false});
+const canvas=document.getElementById("view");
+let gl=null;
+try{gl=canvas.getContext("webgl2",{antialias:true,alpha:false})||canvas.getContext("webgl",{antialias:true,alpha:false})||canvas.getContext("experimental-webgl",{antialias:true,alpha:false});}catch(e){}
 const speedEl=document.getElementById("speed"),damageEl=document.getElementById("damage"),messageEl=document.getElementById("toast");
 const speedBar=document.getElementById("speedbar"),conditionBar=document.getElementById("condition"),gearEl=document.getElementById("gear"),rpmEl=document.getElementById("rpm"),toastEl=document.getElementById("toast"),pauseScreen=document.getElementById("pause-screen");
-if(!gl){messageEl.textContent="WEBGL IS NOT AVAILABLE IN THIS BROWSER";return;}
+if(!gl){
+ const ctx=canvas.getContext("2d");
+ if(!ctx){messageEl.textContent="Neither WebGL nor 2D canvas is available";messageEl.classList.add("show");return;}
+ let speed=0,steer=0,heading=0,last=0,run=true;
+ const pressed={gas:false,brake:false,left:false,right:false,handbrake:false};
+ const status=document.createElement("div");status.textContent="2D COMPATIBILITY MODE · WebGL unavailable";status.style.cssText="position:absolute;z-index:4;top:76px;right:12px;padding:7px 9px;border:1px solid #ffb16d88;border-radius:6px;background:#18232ddd;color:#ffd2a8;font:700 9px system-ui;letter-spacing:.08em";document.getElementById("game").appendChild(status);
+ function control(b){const k=b.dataset.control;const down=e=>{e.preventDefault();pressed[k]=true;b.classList.add("active");};const up=e=>{e.preventDefault();pressed[k]=false;b.classList.remove("active");};b.addEventListener("pointerdown",down);b.addEventListener("pointerup",up);b.addEventListener("pointercancel",up);b.addEventListener("lostpointercapture",up);}
+ document.querySelectorAll("[data-control]").forEach(control);
+ window.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(k==="w"||k==="arrowup")pressed.gas=true;if(k==="s"||k==="arrowdown")pressed.brake=true;if(k==="a"||k==="arrowleft")pressed.left=true;if(k==="d"||k==="arrowright")pressed.right=true;});
+ window.addEventListener("keyup",e=>{const k=e.key.toLowerCase();if(k==="w"||k==="arrowup")pressed.gas=false;if(k==="s"||k==="arrowdown")pressed.brake=false;if(k==="a"||k==="arrowleft")pressed.left=false;if(k==="d"||k==="arrowright")pressed.right=false;});
+ document.getElementById("reset").addEventListener("click",()=>{speed=0;heading=0;});
+ document.getElementById("pause").addEventListener("click",()=>{run=!run;document.getElementById("pause").textContent=run?"Ⅱ":"▶";});
+ document.getElementById("camera").addEventListener("click",()=>{status.textContent=status.textContent.includes("CHASE")?"2D COMPATIBILITY MODE · WebGL unavailable":"2D COMPATIBILITY MODE · CHASE VIEW";});
+ document.getElementById("garage-open").addEventListener("click",()=>{document.getElementById("garage-screen").hidden=false;});
+ document.getElementById("garage-close").addEventListener("click",()=>document.getElementById("garage-screen").hidden=true);
+ document.getElementById("garage-drive").addEventListener("click",()=>document.getElementById("garage-screen").hidden=true);
+ document.getElementById("map-select").addEventListener("change",()=>{});
+ document.getElementById("weather-select").addEventListener("change",()=>{});
+ function frame(t){
+  const dt=Math.min(.04,(t-last)/1000||.016);last=t;
+  if(run){if(pressed.gas)speed=Math.min(48,speed+18*dt);if(pressed.brake)speed=Math.max(-8,speed-32*dt);speed*=Math.pow(pressed.handbrake?.975:.992,dt*60);steer=(pressed.left?1:0)-(pressed.right?1:0);heading+=steer*dt*Math.min(2,Math.abs(speed)*.07)*Math.sign(speed||1);}
+  const w=canvas.width= Math.max(1,Math.floor(canvas.clientWidth*Math.min(devicePixelRatio||1,1.25)));
+  const h=canvas.height=Math.max(1,Math.floor(canvas.clientHeight*Math.min(devicePixelRatio||1,1.25)));
+  ctx.setTransform(w,0,0,h,0,0);
+  const grad=ctx.createLinearGradient(0,0,0,1);grad.addColorStop(0,"#718b91");grad.addColorStop(1,"#344b51");ctx.fillStyle=grad;ctx.fillRect(0,0,1,1);
+  ctx.fillStyle="#64716a";ctx.fillRect(0,.43,1,.57);
+  const curve=Math.sin(heading)*.20;
+  ctx.fillStyle="#252d30";ctx.beginPath();ctx.moveTo(.5+curve-.055,.43);ctx.lineTo(.5+curve+.055,.43);ctx.lineTo(1.05,.99);ctx.lineTo(-.05,.99);ctx.closePath();ctx.fill();
+  ctx.strokeStyle="#d8d1ad";ctx.lineWidth=.004;ctx.setLineDash([.025,.025]);ctx.beginPath();ctx.moveTo(.5+curve,.44);ctx.lineTo(.5,.99);ctx.stroke();ctx.setLineDash([]);
+  for(let i=0;i<8;i++){const y=.48+i*.065,scale=(y-.40)*1.6,x=.5+curve+(i%2?-.31:.31)*(y-.4);ctx.fillStyle="#4a3326";ctx.fillRect(x-.008,y,.016,scale*.45);ctx.fillStyle="#315b3d";ctx.beginPath();ctx.arc(x,y-.012,scale*.09,0,Math.PI*2);ctx.fill();}
+  const carX=.5+Math.sin(heading)*.10;
+  ctx.fillStyle="#11191e";ctx.fillRect(carX-.075,.79,.15,.13);
+  ctx.fillStyle="#2677b7";ctx.beginPath();ctx.moveTo(carX-.07,.86);ctx.lineTo(carX-.06,.80);ctx.lineTo(carX-.035,.77);ctx.lineTo(carX+.035,.77);ctx.lineTo(carX+.06,.80);ctx.lineTo(carX+.07,.86);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#9fc6d7";ctx.fillRect(carX-.035,.785,.07,.025);
+  ctx.fillStyle="#f1f0df";ctx.fillRect(carX-.062,.84,.018,.009);ctx.fillRect(carX+.044,.84,.018,.009);
+  const kmh=Math.round(Math.abs(speed)*3.6);speedEl.textContent=String(kmh).padStart(3,"0");rpmEl.textContent=String(Math.round(850+Math.abs(speed)*120));gearEl.textContent=speed>1?"1":speed< -1?"R":"N";speedBar.style.width=Math.min(100,kmh/180*100)+"%";
+  if(run)requestAnimationFrame(frame);
+ }
+ requestAnimationFrame(frame);
+ return;
+}
 const vertex=`attribute vec3 aPosition; attribute vec3 aNormal; uniform mat4 uMVP; uniform mat4 uModel; varying vec3 vNormal; varying vec3 vWorld; void main(){vec4 w=uModel*vec4(aPosition,1.0);vWorld=w.xyz;vNormal=mat3(uModel)*aNormal;gl_Position=uMVP*vec4(aPosition,1.0);}`;
 const fragment=`precision mediump float; varying vec3 vNormal; varying vec3 vWorld; uniform vec3 uColor; uniform vec3 uLight; void main(){float l=max(dot(normalize(vNormal),normalize(uLight)),0.0);float shade=0.48+0.52*l;float fog=clamp((length(vWorld.xz)-260.0)/900.0,0.0,0.42);vec3 col=uColor*shade;col=mix(col,vec3(0.62,0.72,0.73),fog);gl_FragColor=vec4(col,1.0);}`;
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
