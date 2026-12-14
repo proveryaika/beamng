@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<meta name="description" content="RoadLab — an original offline 3D browser driving sandbox.">
+<title>RoadLab — 3D Driving</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game">
+  <canvas id="view" aria-label="3D driving game"></canvas>
+  <div class="topbar">
+    <div class="brand">ROAD<span>LAB</span><small>3D DRIVE</small></div>
+    <div class="telemetry"><strong id="speed">000</strong><span>KM/H</span><div id="damage">BODY 0%</div></div>
+    <button id="reset" type="button" aria-label="Reset car">↻</button>
+  </div>
+  <div class="message" id="message">WASD / ARROWS TO DRIVE</div>
+  <div class="controls" aria-label="Driving controls">
+    <div class="steering">
+      <button data-control="left" aria-label="Steer left">◀</button>
+      <button data-control="right" aria-label="Steer right">▶</button>
+    </div>
+    <div class="pedals">
+      <button data-control="brake" class="brake">BRAKE</button>
+      <button data-control="gas" class="gas">GAS</button>
+    </div>
+  </div>
+  <div class="footer">LOCAL 3D SANDBOX · NO GAME SERVER</div>
+</main>
+<script src="game.js"></script>
+</body>
+</html>
