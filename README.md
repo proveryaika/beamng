@@ -1,35 +1,37 @@
-# RoadLab Mobile
+# RoadLab — Browser 3D Driving Game
 
-An original **3D** offline driving sandbox for Android and iOS, built with Godot 4.
+An original, offline-first 3D driving sandbox that runs directly in a modern web browser on phones and computers.
 
-## Non-negotiable project rules
-- **3D only:** the driving world, vehicles, wheels, suspension, collisions, camera and environments are three-dimensional. The HUD is a 2D overlay only.
-- **Repository-only workflow:** project source, scripts, scenes, configuration and original game assets live in this GitHub repository. Changes are made directly here.
-- **No external game services:** no multiplayer server, backend, cloud database, account system, analytics SDK or runtime network dependency.
-- **Offline play:** gameplay and physics run locally on the device.
-- **Original work:** no BeamNG.drive source code, proprietary assets, vehicle models, maps, branding or extracted content. RoadLab is an independent project in the vehicle-simulation genre.
+## Project rules
+- **Browser game, not a native app:** players open the website and play; no Godot, Unity or other game engine.
+- **Real-time 3D:** rendered with the browser's built-in WebGL API.
+- **Repository-only source:** HTML, CSS, JavaScript and original assets are maintained in this GitHub repository.
+- **No external runtime dependencies:** no third-party JS libraries, CDNs, remote assets, external APIs or asset downloads.
+- **No game server:** the current single-player game and physics run locally in the browser. Static website hosting is sufficient.
+- **Original content:** no BeamNG.drive code, proprietary assets, models, maps or branding.
 
-## Current prototype
-- Procedural 3D test ground, obstacles and vehicle geometry.
-- A 3D rigid-body chassis with four raycast suspension points, spring/damper forces and basic tire grip.
-- Rear-wheel drive, braking and steering forces.
-- Follow camera, speed and body-damage HUD.
-- Touch controls and desktop keyboard controls.
-- Basic collision-triggered visual damage.
+## Current browser prototype
+- Procedural 3D environment, road, scenery and collision obstacles.
+- 3D vehicle with a visible chassis, cabin and four wheels.
+- Local driving simulation with acceleration, braking, steering, lateral grip and collision response.
+- Basic visual body damage and speed/damage HUD.
+- Touch controls for phones and keyboard controls for desktop.
+- No install or account required.
 
-The suspension and damage systems are early prototypes. Damage is currently a visual approximation, not a soft-body deformation solver. The project has not yet been validated in the Godot editor or on physical phones.
+This is an early prototype, not a finished vehicle simulator. Vehicle dynamics and damage are simplified; there is no soft-body deformation yet. Browser/device testing is still required.
 
-## Project structure
-- `project.godot` — engine/project configuration.
-- `main.tscn` — 3D entry scene.
-- `scripts/main.gd` — procedural world, vehicle, physics, camera and HUD.
+## Run locally
+Open `index.html` in a modern browser with WebGL enabled. For publishing, serve the repository's static files as a website. No backend or game server is needed.
 
-## Build and run
-Open this repository folder in Godot 4.3 or newer and run `main.tscn`. Godot is the engine required to build/run the project; the game itself does not require an online service. Android/iOS export templates and platform signing are needed to produce installable mobile builds.
+## Files
+- `index.html` — game page and HUD.
+- `style.css` — responsive layout and touch controls.
+- `game.js` — WebGL renderer, 3D scene, vehicle simulation and input.
+- `PROJECT_RULES.md` — non-negotiable development constraints.
 
 ## Roadmap
-1. Validate and tune suspension, grip and mobile controls.
-2. Add more convincing deformation and detachable parts using original implementation.
-3. Add more original 3D vehicles and environments.
-4. Optimize rendering and physics for a range of phones.
-5. Produce and test Android and iOS builds.
+1. Test and tune WebGL rendering and handling on real phones.
+2. Improve suspension, tire forces and vehicle dynamics.
+3. Add more convincing procedural damage and detachable components.
+4. Add original vehicles, tracks, ramps and free-drive areas.
+5. Optimize performance and browser compatibility.
