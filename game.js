@@ -33,6 +33,8 @@ const carShell=customMesh([[-.5,-.34,-.5],[.5,-.34,-.5],[.5,-.34,.5],[-.5,-.34,.
 const cabinMesh=customMesh([[-.36,0,-.20],[.36,0,-.20],[.34,0,.24],[-.34,0,.24],[-.27,.34,-.12],[.27,.34,-.12],[.27,.34,.15],[-.27,.34,.15]],[[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7],[4,5,6],[4,6,7]],true);
 function sphereMesh(rows=8,cols=12){const v=[],f=[];for(let y=0;y<=rows;y++){const p=y/rows*Math.PI;for(let x=0;x<=cols;x++){const t=x/cols*Math.PI*2;v.push([-.5*Math.sin(p)*Math.cos(t),.5*Math.cos(p),.5*Math.sin(p)*Math.sin(t)]);}}for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const a=y*(cols+1)+x,b=a+cols+1;f.push([a,b,a+1],[a+1,b,b+1]);}return customMesh(v,f);}
 const canopyMesh=sphereMesh(7,10);
+// Connect the authored body and cabin geometry to the renderer.
+const bodyMesh=carShell,glassMesh=cabinMesh;
 
 function rotateX(a){let c=Math.cos(a),s=Math.sin(a);return [1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1];}
 function rotateZ(a){let c=Math.cos(a),s=Math.sin(a);return [c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1];}
@@ -123,7 +125,11 @@ function render(){const w=canvas.clientWidth,h=canvas.clientHeight;const dpr=Mat
  draw(box,mul(body,model(0,-.02,-vehicle.length*.50,vehicle.width*.93,.18,.16)),[.12,.14,.15],vp);
  draw(box,mul(body,model(0,-.02,vehicle.length*.50,vehicle.width*.93,.18,.16)),[.12,.14,.15],vp);
  draw(box,mul(body,model(0,.40,-vehicle.length*.505,.72,.16,.035)),[.035,.045,.05],vp);
- for(const side of [-1,1]){draw(box,mul(body,model(side*.62,.58,-vehicle.length*.51,.34,.18,.045)),[.88,.91,.78],vp);draw(box,mul(body,model(side*.62,.48,vehicle.length*.51,.34,.17,.045)),[.78,.08,.045],vp);draw(box,mul(body,model(side*.48,.675,-vehicle.length*.32,.035,.012,.72)),[.8,.88,.92],vp);}
+ for(const side of [-1,1]){draw(box,mul(body,model(side*.62,.58,-vehicle.length*.51,.34,.18,.045)),[.88,.91,.78],vp);draw(box,mul(body,model(side*.62,.48,vehicle.length*.51,.34,.17,.045)),[.78,.08,.045],vp);draw(box,mul(body,model(side*.48,.675,-vehicle.length*.32,.035,.012,.72)),[.8,.88,.92],vp);draw(box,mul(body,model(side*.515,.24,0,.07,.10,vehicle.length*.58)),[.075,.09,.10],vp);draw(box,mul(body,model(side*.54,.47,-vehicle.length*.12,.16,.12,.20)),[.12,.15,.17],vp);draw(box,mul(body,model(side*.54,.51,-vehicle.length*.12,.12,.07,.15)),[.055,.10,.13],vp);}
+ // Hood creases and dark lower bumpers add readable vehicle proportions.
+ draw(box,mul(body,model(0,.255,-vehicle.length*.30,vehicle.width*.58,.025,vehicle.length*.23)),vehicle.color.map(v=>Math.min(1,v*1.16+.035)),vp);
+ draw(box,mul(body,model(0,-.17,-vehicle.length*.49,vehicle.width*.66,.075,.045)),[.045,.055,.062],vp);
+ draw(box,mul(body,model(0,-.17,vehicle.length*.49,vehicle.width*.68,.075,.045)),[.045,.055,.062],vp);
  for(let i=0;i<4;i++){const sx=i%2===0?-1:1,front=i<2,z=front?-vehicle.length*.32:vehicle.length*.32,steerAngle=front?(car.steer||0)*.32:0,susp=car.suspension[i].y;let wm=mul(model(car.x,0,car.z,1,1,1,car.yaw),mul(model(sx*vehicle.width*.39,.38+susp,z,1,1,1,steerAngle),mul(rotateX(car.spin),model(0,0,0,.39,.39,.24,Math.PI/2))));draw(wheelMesh,wm,[.025,.03,.035],vp);let hub=mul(wm,model(0,0,0,.48,.48,1.08,0));draw(rimMesh,hub,[.42,.47,.50],vp);draw(rimMesh,mul(hub,model(0,0,.54,.42,.42,.18,0)),[.12,.15,.17],vp);}
 }
 function frame(t){let dt=Math.min(.033,(t-last)/1000||.016);last=t;update(dt);render();requestAnimationFrame(frame);}
