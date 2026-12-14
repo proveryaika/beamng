@@ -2,7 +2,7 @@
 "use strict";
 const canvas=document.getElementById("view");
 let gl=null;
-try{gl=canvas.getContext("webgl2",{antialias:true,alpha:false})||canvas.getContext("webgl",{antialias:true,alpha:false})||canvas.getContext("experimental-webgl",{antialias:true,alpha:false});}catch(e){}
+try{gl=canvas.getContext("webgl",{antialias:true,alpha:false})||canvas.getContext("experimental-webgl",{antialias:true,alpha:false});}catch(e){}
 const speedEl=document.getElementById("speed"),damageEl=document.getElementById("damage"),messageEl=document.getElementById("toast");
 const speedBar=document.getElementById("speedbar"),conditionBar=document.getElementById("condition"),gearEl=document.getElementById("gear"),rpmEl=document.getElementById("rpm"),toastEl=document.getElementById("toast"),pauseScreen=document.getElementById("pause-screen");
 if(!gl){
