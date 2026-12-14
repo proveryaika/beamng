@@ -3,31 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#101820">
-<meta name="description" content="RoadLab — an original offline 3D browser driving sandbox.">
-<title>RoadLab — 3D Driving</title>
+<meta name="theme-color" content="#090e13">
+<meta name="description" content="RoadLab — an original offline 3D driving sandbox.">
+<title>RoadLab — 3D Driving Simulator</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main id="game">
-  <canvas id="view" aria-label="3D driving game"></canvas>
-  <div class="topbar">
-    <div class="brand">ROAD<span>LAB</span><small>3D DRIVE</small></div>
-    <div class="telemetry"><strong id="speed">000</strong><span>KM/H</span><div id="damage">BODY 0%</div></div>
-    <button id="reset" type="button" aria-label="Reset car">↻</button>
-  </div>
-  <div class="message" id="message">WASD / ARROWS TO DRIVE</div>
-  <div class="controls" aria-label="Driving controls">
+  <canvas id="view" aria-label="RoadLab 3D driving world"></canvas>
+  <div class="vignette"></div>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">R</span><div>ROADLAB<small>DRIVING SIMULATOR <i>ALPHA</i></small></div></div>
+    <div class="top-center"><span class="live-dot"></span> FREE DRIVE <b>·</b> INDUSTRIAL TEST AREA</div>
+    <div class="top-actions">
+      <button class="icon-btn" id="camera" aria-label="Change camera" title="Camera">◉</button>
+      <button class="icon-btn" id="pause" aria-label="Pause game" title="Pause">Ⅱ</button>
+      <button class="icon-btn" id="reset" aria-label="Reset vehicle" title="Reset vehicle">↻</button>
+    </div>
+  </header>
+  <section class="telemetry-panel">
+    <div class="speed-row"><strong id="speed">000</strong><span>KM/H</span></div>
+    <div class="speed-track"><i id="speedbar"></i></div>
+    <div class="telemetry-bottom"><span>GEAR <b id="gear">N</b></span><span>RPM <b id="rpm">850</b></span></div>
+    <div class="damage-line"><span>VEHICLE CONDITION</span><b id="damage">100%</b></div>
+    <div class="condition-track"><i id="condition"></i></div>
+  </section>
+  <div class="center-reticle"><span></span></div>
+  <div class="toast" id="toast">VEHICLE READY</div>
+  <div class="controls" id="controls" aria-label="Touch driving controls">
     <div class="steering">
-      <button data-control="left" aria-label="Steer left">◀</button>
-      <button data-control="right" aria-label="Steer right">▶</button>
+      <div class="control-caption">STEERING</div>
+      <div class="steer-buttons"><button data-control="left" aria-label="Steer left">◀</button><button data-control="right" aria-label="Steer right">▶</button></div>
     </div>
     <div class="pedals">
-      <button data-control="brake" class="brake">BRAKE</button>
-      <button data-control="gas" class="gas">GAS</button>
+      <button data-control="handbrake" class="handbrake"><span>HANDBRAKE</span><b>HB</b></button>
+      <button data-control="brake" class="brake"><span>BRAKE</span><b>−</b></button>
+      <button data-control="gas" class="gas"><span>THROTTLE</span><b>+</b></button>
     </div>
   </div>
-  <div class="footer">LOCAL 3D SANDBOX · NO GAME SERVER</div>
+  <div class="bottom-left"><span class="key-hint">W A S D</span><span>DRIVE</span><span class="separator">/</span><span>ARROWS</span></div>
+  <div class="bottom-right">ROADLAB PHYSICS <b>0.2</b><span>·</span> LOCAL SESSION</div>
+  <div class="pause-screen" id="pause-screen" hidden>
+    <div class="pause-card"><div class="pause-kicker">ROADLAB / SESSION</div><h1>PAUSED</h1><p>Your drive is waiting.</p><button id="resume">RESUME DRIVING</button><button id="restart">RESET VEHICLE</button></div>
+  </div>
 </main>
 <script src="game.js"></script>
 </body>
